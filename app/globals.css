@@ -1,26 +1,139 @@
 @import "tailwindcss";
 
+/*
+ * Designgrunden för Arkivet, hämtad ur skissen (paletten "lila").
+ *
+ * Två lager:
+ * 1. Råa värden (--app-*) på :root. De byts i mörkt läge.
+ *    Komponenter använder dem aldrig direkt.
+ * 2. @theme inline nedan gör om dem till Tailwind-klasser
+ *    (bg-page, text-ink, border-line ...). "inline" betyder att klassen
+ *    pekar direkt på --app-*, så den följer med när värdet byts.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  color-scheme: light;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --app-page: #faf6ec;
+  --app-surface: #fffcf5;
+  --app-raised: #fffefa;
+  --app-ink: #18171f;
+  --app-muted: #5c5966;
+  --app-line: #e6dfd0;
+  /* Kant på fält och knappar med bara kantlinje: minst 3:1 mot bakgrunden. */
+  --app-line-strong: #8a8478;
+  --app-accent: #b9b6f8;
+  --app-on-accent: #1b1a33;
+  --app-accent-soft: #eeedfd;
+  --app-chip-on: #d6d4fb;
+  --app-chip-on-ink: #17162b;
+  --app-tag: #2db884;
+  --app-tag-ink: #08261b;
+  --app-count: #fadce8;
+  --app-count-ink: #5c1b3a;
+  --app-warn-soft: #fff2c4;
+  --app-warn-ink: #4a3b00;
+  --app-skeleton: #eee7d9;
+  --app-viewfinder: #18171f;
+
+  /* Samma i båda lägena. */
+  --app-pink: #f4a8c8;
+  --app-nav: #17151f;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+
+    --app-page: #161616;
+    --app-surface: #1e1e1e;
+    --app-raised: #262626;
+    --app-ink: #f2f1f7;
+    --app-muted: #a6a5b2;
+    --app-line: #36353c;
+    --app-line-strong: #78777f;
+    --app-accent: #adaaf7;
+    --app-on-accent: #16152b;
+    --app-accent-soft: #2a2945;
+    --app-chip-on: #adaaf7;
+    --app-chip-on-ink: #16152b;
+    --app-count: #3d2633;
+    --app-count-ink: #f7c6db;
+    --app-warn-ink: #3d3100;
+    --app-skeleton: #2a2a2f;
+    --app-viewfinder: #0c0c0c;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  /* Ta bort Tailwinds standardfärger (red-500 osv.), så att bara våra tokens finns. */
+  --color-*: initial;
+
+  --color-page: var(--app-page);
+  --color-surface: var(--app-surface);
+  --color-raised: var(--app-raised);
+  --color-ink: var(--app-ink);
+  --color-muted: var(--app-muted);
+  --color-line: var(--app-line);
+  --color-line-strong: var(--app-line-strong);
+  --color-accent: var(--app-accent);
+  --color-on-accent: var(--app-on-accent);
+  --color-accent-soft: var(--app-accent-soft);
+  --color-chip-on: var(--app-chip-on);
+  --color-chip-on-ink: var(--app-chip-on-ink);
+  --color-tag: var(--app-tag);
+  --color-tag-ink: var(--app-tag-ink);
+  --color-count: var(--app-count);
+  --color-count-ink: var(--app-count-ink);
+  --color-warn-soft: var(--app-warn-soft);
+  --color-warn-ink: var(--app-warn-ink);
+  --color-skeleton: var(--app-skeleton);
+  --color-viewfinder: var(--app-viewfinder);
+  --color-pink: var(--app-pink);
+  --color-nav: var(--app-nav);
+  --color-white: #fff;
+
+  /* Typsnitten laddas av next/font i layout.tsx, som sätter variablerna på <html>. */
+  --font-sans: var(--font-inter-tight), system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-inter-tight), system-ui, sans-serif;
+}
+
+@theme {
+  /*
+   * Typografiskala: namnet är storleken i px, värdet i rem så att den
+   * följer användarens textstorlek. Standardskalan (text-sm, text-lg ...)
+   * tas bort så att den inte blandas ihop med vår.
+   */
+  --text-*: initial;
+  --text-12: 0.75rem;
+  --text-12--line-height: 1.4;
+  --text-13: 0.8125rem;
+  --text-13--line-height: 1.4;
+  --text-14: 0.875rem;
+  --text-14--line-height: 1.4;
+  --text-15: 0.9375rem;
+  --text-15--line-height: 1.4;
+  --text-16: 1rem;
+  --text-16--line-height: 1.4;
+  --text-17: 1.0625rem;
+  --text-17--line-height: 1.3;
+  --text-20: 1.25rem;
+  --text-20--line-height: 1.25;
+  --text-28: 1.75rem;
+  --text-28--line-height: 1.15;
+  --text-34: 2.125rem;
+  --text-34--line-height: 1.1;
+  --text-40: 2.5rem;
+  --text-40--line-height: 1;
+
+  --tracking-display: -0.02em;
+  --tracking-eyebrow: 0.13em;
+
+  /* Hörnradier efter användning. rounded-full finns kvar för pillerformer. */
+  --radius-*: initial;
+  --radius-thumb: 6px;
+  --radius-field: 12px;
+  --radius-button: 16px;
+  --radius-card: 22px;
+
+  --shadow-card: 0 1px 2px rgb(20 18 30 / 0.04), 0 6px 18px rgb(20 18 30 / 0.06);
 }

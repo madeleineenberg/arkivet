@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { resizeImage } from "@/lib/image/resize";
+import { PhotoButton } from "@/components/photo-button";
+import { IdentifyProgress } from "@/components/identify-progress";
 
 type Candidate = {
   discogsId: number;
@@ -13,22 +16,8 @@ type Candidate = {
 type Result =
   | { status: "ok"; guess: { artist: string; title: string; confidence: string }; candidates: Candidate[] }
   | { status: "lookup_unavailable" | "not_recognised"; guess: { artist: string | null; title: string | null; confidence: string } }
-  // scope: vilket tak som tog stopp. "visitor" = den här besökarens, "global" = hela appens.
   | { status: "ai_quota_exceeded"; scope?: "visitor" | "global" }
   | { status: "ai_unavailable" | "bad_request"; message?: string };
-
-// Förminska innan uppladdning: billigare AI-anrop, snabbare, och under Vercels body-gräns.
-async function resize(file: File, maxSide = 1024): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("resize failed"))), "image/jpeg", 0.8),
-  );
-}
 
 
 export function IdentifyFlow() {
@@ -42,7 +31,7 @@ export function IdentifyFlow() {
     setChosen(null);
     try {
       const body = new FormData();
-      body.set("image", await resize(file), "cover.jpg");
+      body.set("image", await resizeImage(file), "cover.jpg");
       const res = await fetch("/api/identify", { method: "POST", body });
       setResult(await res.json());
     } catch {
@@ -53,15 +42,17 @@ export function IdentifyFlow() {
   }
 
   return (
-    <div>
-      <input
-        type="file"
-        accept="image/*"
-        capture="environment"
-        disabled={busy}
-        onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
-      />
-      {busy && <p>Läser omslaget…</p>}
+    <div className="flex flex-1 flex-col gap-4">
+      {!busy && !result && (
+        <p className="text-muted">
+          Fota framsidan av omslaget. AI:n läser av artist och titel, sedan letar vi upp skivan i
+          Discogs. Du väljer själv rätt utgåva innan något sparas.
+        </p>
+      )}
+
+      {/* Ett "live region" som finns hela tiden: skärmläsare läser bara upp
+          ändringar i en region som redan fanns när innehållet byttes. */}
+      <div role="status">{busy && <IdentifyProgress />}</div>
 
       {result?.status === "ai_unavailable" && <p>Bildigenkänningen svarar inte just nu. Försök igen strax.</p>}
       {result?.status === "ai_quota_exceeded" && (
@@ -100,6 +91,11 @@ export function IdentifyFlow() {
         </>
       )}
       {chosen && <p>Valt: {chosen.title}. (Sparas i databasen i nästa steg.)</p>}
+
+      {/* Knappen längst ned, där tummen når på en mobil. */}
+      <div className="mt-auto pt-2">
+        <PhotoButton onFile={onFile} disabled={busy} />
+      </div>
     </div>
   );
 }
